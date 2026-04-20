@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>com.deletosh.alfred-zed-recent</string>
+	<key>category</key>
+	<string>Productivity</string>
+	<key>connections</key>
+	<dict>
+		<key>FILTER-UID-0001</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>SCRIPT-UID-0002</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>Dele Tosh</string>
+	<key>description</key>
+	<string>Open recent Zed projects from Alfred. Type zr to search.</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>Zed Recent Projects</string>
+	<key>objects</key>
+	<array>
+
+		<!-- ════════════════════════════════════════
+		     Script Filter — keyword: zr
+		     Runs the compiled binary on every keystroke.
+		     ════════════════════════════════════════ -->
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>zr</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>runningsubtext</key>
+				<string>Loading recent projects…</string>
+				<key>script</key>
+				<string>./zed-recent "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>Search recent Zed projects</string>
+				<key>title</key>
+				<string>Zed Recent Projects</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>FILTER-UID-0001</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+
+		<!-- ════════════════════════════════════════
+		     Run Script — opens the selected project.
+		     Receives arg from Script Filter item.
+		     Handles plain path, "new:<path>", "finder:<path>".
+		     ════════════════════════════════════════ -->
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>#!/usr/bin/env bash
+set -euo pipefail
+
+arg="$1"
+
+# Resolve Zed CLI — same search order as internal/zed/cli.go
+ZED_CLI=""
+for candidate in \
+    "/Applications/Zed.app/Contents/MacOS/cli" \
+    "/usr/local/bin/zed"; do
+  if [ -x "$candidate" ]; then
+    ZED_CLI="$candidate"
+    break
+  fi
+done
+if [ -z "$ZED_CLI" ]; then
+  ZED_CLI=$(command -v zed 2>/dev/null || true)
+fi
+
+open_with_zed() {
+  local path="$1"
+  local flags="${2:-}"
+  if [ -n "$ZED_CLI" ]; then
+    "$ZED_CLI" $flags "$path"
+  else
+    open ${flags:+-n} -a "Zed" "$path"
+  fi
+}
+
+if [[ "$arg" == new:* ]]; then
+  path="${arg#new:}"
+  open_with_zed "$path" "--new"
+elif [[ "$arg" == finder:* ]]; then
+  path="${arg#finder:}"
+  open -R "$path"
+else
+  open_with_zed "$arg"
+fi
+</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>SCRIPT-UID-0002</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+
+	</array>
+	<key>readme</key>
+	<string># Zed Recent Projects
+
+Open your recently used Zed projects instantly from Alfred.
+
+## Usage
+
+1. Open Alfred (`⌘ Space`)
+2. Type `zr` — your recent Zed projects appear immediately
+3. Keep typing to fuzzy-filter by project name or path
+4. Press **↵** to open the project in Zed
+
+### Modifiers
+
+- **↵** — Open project in Zed
+- **⌘↵** — Open in a **new** Zed window
+- **⌥↵** — Reveal folder in Finder
+
+## Requirements
+
+- Alfred 5 with Powerpack
+- Zed editor (Stable channel)
+- macOS 12+
+
+## Configuration
+
+Open Alfred Preferences → Workflows → Zed Recent Projects → Configure Workflow:
+
+- `ZED_CHANNEL` (default `0-stable`) — Zed channel: `0-stable`, `0-preview`, or `0-nightly`
+- `ZED_LIMIT` (default `50`) — Max recent projects to show
+
+## Source
+
+https://github.com/deletosh/alfred-zed-recent
+</string>
+	<key>uidata</key>
+	<dict>
+		<key>FILTER-UID-0001</key>
+		<dict>
+			<key>xpos</key>
+			<real>60</real>
+			<key>ypos</key>
+			<real>140</real>
+		</dict>
+		<key>SCRIPT-UID-0002</key>
+		<dict>
+			<key>xpos</key>
+			<real>320</real>
+			<key>ypos</key>
+			<real>140</real>
+		</dict>
+	</dict>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>0-stable</string>
+				<key>placeholder</key>
+				<string>0-stable</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Zed release channel directory name (0-stable, 0-preview, 0-nightly)</string>
+			<key>label</key>
+			<string>Zed Channel</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>ZED_CHANNEL</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>50</string>
+				<key>placeholder</key>
+				<string>50</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Maximum number of recent projects to display</string>
+			<key>label</key>
+			<string>Project Limit</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>ZED_LIMIT</string>
+		</dict>
+	</array>
+	<key>variablesdontexport</key>
+	<array/>
+	<key>version</key>
+	<string>1.0.0</string>
+	<key>webaddress</key>
+	<string>https://github.com/deletosh/alfred-zed-recent</string>
+</dict>
+</plist>

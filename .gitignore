@@ -1,0 +1,21 @@
+# Binaries and build output
+dist/
+
+# Go build cache (not needed in repo)
+*.test
+*.out
+
+# macOS noise
+.DS_Store
+CLAUDE.md
+
+# Editor
+.idea/
+.vscode/
+*.swp
+
+# Alfred workflow (built artifact — tracked only in releases)
+*.alfredworkflow
+
+# Node (semantic-release tooling only)
+node_modules/

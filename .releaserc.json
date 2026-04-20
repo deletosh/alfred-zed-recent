@@ -1,0 +1,24 @@
+{
+  "branches": ["main"],
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "VERSION=${nextRelease.version} bash scripts/build.sh"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "assets": [
+          {
+            "path": "dist/Alfred Zed Recent.alfredworkflow",
+            "label": "Alfred Zed Recent ${nextRelease.version}.alfredworkflow"
+          }
+        ]
+      }
+    ]
+  ]
+}
