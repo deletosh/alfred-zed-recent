@@ -34,6 +34,12 @@ func run() {
 	// This is called from the downstream Run Script via the same binary.
 	if len(args) == 1 {
 		switch {
+		case args[0] == "newwindow":
+			if err := zed.OpenEmptyWindow(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			return
 		case strings.HasPrefix(args[0], "new:"):
 			path := strings.TrimPrefix(args[0], "new:")
 			if err := zed.OpenProjectNewWindow(path); err != nil {
@@ -43,9 +49,25 @@ func run() {
 			return
 		case strings.HasPrefix(args[0], "finder:"):
 			path := strings.TrimPrefix(args[0], "finder:")
-			_ = exec.Command("open", "-R", path).Run()
+			cmd := exec.Command("open", "-R", path)
+			if err := cmd.Start(); err == nil {
+				_ = cmd.Process.Release()
+			}
 			return
 		}
+	}
+
+	// --- mode: new empty window (zn keyword) ---
+	// The `zn` Script Filter passes "--mode=new" as arg[0].
+	if len(args) >= 1 && args[0] == "--mode=new" {
+		wf.NewItem("New Zed window").
+			Subtitle("Open an empty Zed window").
+			Arg("newwindow").
+			UID("new-window").
+			Valid(true).
+			Icon(&aw.Icon{Value: "icon.png"})
+		wf.SendFeedback()
+		return
 	}
 
 	// --- resolve DB ---
@@ -100,6 +122,29 @@ func run() {
 	// --- fuzzy filter if user typed something ---
 	if query != "" {
 		wf.Filter(query)
+	}
+
+	// --- path fallback ---
+	// If the filter consumed every recent item and the user's query looks like
+	// a path, offer to open that path directly even though it isn't a recent.
+	if query != "" && wf.IsEmpty() && zed.LooksLikePath(query) {
+		if expanded, ok := zed.ExpandPath(query); ok {
+			if info, err := os.Stat(expanded); err == nil {
+				kind := "folder"
+				if !info.IsDir() {
+					kind = "file"
+				}
+				wf.NewItem("Open " + zed.Abbreviate(expanded) + " in Zed").
+					Subtitle(fmt.Sprintf("Not in recents · opens this %s", kind)).
+					Arg(expanded).
+					UID("fallback:" + expanded).
+					Valid(true).
+					Icon(&aw.Icon{Value: "icon.png"})
+
+				wf.SendFeedback()
+				return
+			}
+		}
 	}
 
 	wf.SendFeedback()

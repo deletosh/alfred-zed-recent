@@ -18,11 +18,19 @@ zr my-proj  →  fuzzy-matches recent Zed workspaces → ↵ opens in Zed
 3. Keep typing to fuzzy-filter by project name or path
 4. Press `↵` to open
 
-### Modifiers
+Type `zn` to open a new empty Zed window.
+
+### Modifiers (on a recent project)
 
 - `↵` — Open project in Zed
 - `⌘↵` — Open in a **new** Zed window
 - `⌥↵` — Reveal folder in Finder
+
+### Open a folder that isn't in recents
+
+Type `zr` followed by a path that starts with `/`, `~`, `./`, or `../` — e.g.
+`zr ~/code/scratch`. If the path exists, a fallback item opens it in Zed even
+though it isn't in the recents list.
 
 ## Requirements
 

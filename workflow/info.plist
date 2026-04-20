@@ -21,6 +21,19 @@
 				<true/>
 			</dict>
 		</array>
+		<key>FILTER-UID-0003</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>SCRIPT-UID-0002</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
 	</dict>
 	<key>createdby</key>
 	<string>Dele Tosh</string>
@@ -101,8 +114,6 @@
 				<integer>0</integer>
 				<key>script</key>
 				<string>#!/usr/bin/env bash
-set -euo pipefail
-
 arg="$1"
 
 # Resolve Zed CLI — same search order as internal/zed/cli.go
@@ -119,25 +130,38 @@ if [ -z "$ZED_CLI" ]; then
   ZED_CLI=$(command -v zed 2>/dev/null || true)
 fi
 
-open_with_zed() {
-  local path="$1"
-  local flags="${2:-}"
-  if [ -n "$ZED_CLI" ]; then
-    "$ZED_CLI" $flags "$path"
-  else
-    open ${flags:+-n} -a "Zed" "$path"
-  fi
+# Detach fully from Alfred: double-fork via subshell + disown so the child
+# outlives this script. Zed's CLI blocks until the window is ready, which
+# otherwise keeps Alfred's HUD open until the editor finishes launching.
+spawn() {
+  ( "$@" &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp; disown ) &amp;
 }
 
-if [[ "$arg" == new:* ]]; then
+if [[ "$arg" == "newwindow" ]]; then
+  if [ -n "$ZED_CLI" ]; then
+    spawn "$ZED_CLI" --new
+  else
+    open -n -a "Zed"
+  fi
+elif [[ "$arg" == new:* ]]; then
   path="${arg#new:}"
-  open_with_zed "$path" "--new"
+  if [ -n "$ZED_CLI" ]; then
+    spawn "$ZED_CLI" --new "$path"
+  else
+    open -n -a "Zed" "$path"
+  fi
 elif [[ "$arg" == finder:* ]]; then
   path="${arg#finder:}"
   open -R "$path"
 else
-  open_with_zed "$arg"
+  if [ -n "$ZED_CLI" ]; then
+    spawn "$ZED_CLI" "$arg"
+  else
+    open -a "Zed" "$arg"
+  fi
 fi
+
+exit 0
 </string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
@@ -154,6 +178,54 @@ fi
 			<integer>2</integer>
 		</dict>
 
+		<!-- ════════════════════════════════════════
+		     Script Filter — keyword: zn
+		     Emits a single "New Zed window" action.
+		     ════════════════════════════════════════ -->
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>2</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>zn</string>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>runningsubtext</key>
+				<string>Launching Zed…</string>
+				<key>script</key>
+				<string>./zed-recent --mode=new</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>Open a new empty Zed window</string>
+				<key>title</key>
+				<string>New Zed Window</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>FILTER-UID-0003</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+
 	</array>
 	<key>readme</key>
 	<string># Zed Recent Projects
@@ -167,11 +239,19 @@ Open your recently used Zed projects instantly from Alfred.
 3. Keep typing to fuzzy-filter by project name or path
 4. Press **↵** to open the project in Zed
 
-### Modifiers
+Type `zn` instead to open a brand-new empty Zed window.
+
+### Modifiers (on a recent project)
 
 - **↵** — Open project in Zed
 - **⌘↵** — Open in a **new** Zed window
 - **⌥↵** — Reveal folder in Finder
+
+### Open an arbitrary folder
+
+Type `zr` followed by a path (starts with `/`, `~`, `./`, or `../`) — for
+example `zr ~/code/scratch`. If the path exists on disk but isn't a recent
+project, a fallback item lets you open it directly in Zed.
 
 ## Requirements
 
@@ -205,6 +285,13 @@ https://github.com/deletosh/alfred-zed-recent
 			<real>320</real>
 			<key>ypos</key>
 			<real>140</real>
+		</dict>
+		<key>FILTER-UID-0003</key>
+		<dict>
+			<key>xpos</key>
+			<real>60</real>
+			<key>ypos</key>
+			<real>260</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
