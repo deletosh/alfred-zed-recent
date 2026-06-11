@@ -14,9 +14,11 @@ import (
 // RecentProjects reads the Zed SQLite database at dbPath and returns up to
 // limit workspaces ordered by most recently opened.
 func RecentProjects(dbPath string, limit int) ([]Project, error) {
-	// Open read-only with immutable=1 so we skip all locking.
-	// Safe to use while Zed has the DB open.
-	dsn := fmt.Sprintf("file:%s?mode=ro&immutable=1", dbPath)
+	// Open read-only WITHOUT immutable=1: immutable mode skips WAL replay,
+	// and Zed keeps most data (including the schema) in an un-checkpointed
+	// -wal file, which made the DB look empty ("no such table: workspaces").
+	// WAL-mode readers don't block Zed's writer, so mode=ro is safe.
+	dsn := fmt.Sprintf("file:%s?mode=ro", dbPath)
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
